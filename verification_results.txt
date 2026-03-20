@@ -1,0 +1,17 @@
+Model Evaluation Metrics:
+MAE: 28.25
+RMSE: 45.15
+R2 Score: 0.69
+
+Sample Predictions (First 10 of Test Set):
+     Actual  Predicted
+284   201.0     249.91
+358   115.0     124.86
+117   275.0     189.10
+423    91.0      91.36
+70    231.0     290.29
+30     83.0      78.36
+192    97.0     108.30
+79    231.0     215.87
+361   148.0     165.01
+336    30.0      36.98

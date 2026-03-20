@@ -1,0 +1,18 @@
+Columns: ['country', 'state', 'city', 'station', 'last_update', 'latitude', 'longitude', 'pollutant_id', 'pollutant_min', 'pollutant_max', 'pollutant_avg']
+Shape: (3305, 11)
+Unique last_update values: <StringArray>
+['30-11-2025 11:00:00']
+Length: 1, dtype: str
+Number of unique stations: 500
+Pollutants: <StringArray>
+['OZONE', 'PM2.5', 'NH3', 'SO2', 'CO', 'NO2', 'PM10']
+Length: 7, dtype: str
+First 5 rows:
+  country  ... pollutant_avg
+0   India  ...          92.0
+1   India  ...          33.0
+2   India  ...          97.0
+3   India  ...           5.0
+4   India  ...          14.0
+
+[5 rows x 11 columns]

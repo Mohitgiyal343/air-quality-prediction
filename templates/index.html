@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div>
+                <h1>🌍 Air Quality Dashboard</h1>
+                <p>Interactive Sections for Comprehensive Analysis</p>
+            </div>
+            <div class="theme-toggle">
+                <input type="checkbox" id="theme-switch" onchange="toggleTheme()">
+                <label for="theme-switch" class="switch-label">
+                    <i class="fas fa-sun"></i>
+                    <i class="fas fa-moon"></i>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="dashboard-nav">
+        <ul>
+            <li class="tab-link active" onclick="openTab(event, 'overview')">📊 Overview</li>
+            <li class="tab-link" onclick="openTab(event, 'comparison')">⚖️ Comparison</li>
+            <li class="tab-link" onclick="openTab(event, 'map')">🗺️ Pollution Map</li>
+            <li class="tab-link" onclick="openTab(event, 'predictions')">🤖 ML Predictions</li>
+            <li class="tab-link" onclick="openTab(event, 'clustering')">🔍 Clustering</li>
+            <li class="tab-link" onclick="openTab(event, 'anomalies')">⚠️ Anomaly Detection</li>
+            <li class="tab-link" onclick="openTab(event, 'stats')">📈 Summary Statistics</li>
+            <li class="tab-link" onclick="openTab(event, 'export')">📥 Data Export</li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="dashboard-container">
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <!-- Row 1: KPI Grid -->
+            <div class="kpi-grid">
+                <div class="kpi-card" id="kpi-cities">
+                    <i class="fas fa-city icon-bg"></i>
+                    <h3>Total Cities</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-states">
+                    <i class="fas fa-map icon-bg"></i>
+                    <h3>Total States</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-pm25">
+                    <i class="fas fa-smog icon-bg"></i>
+                    <h3>Avg PM2.5</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-pm10">
+                    <i class="fas fa-wind icon-bg"></i>
+                    <h3>Avg PM10</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-polluted">
+                    <i class="fas fa-skull-crossbones icon-bg"></i>
+                    <h3>Highest Polluted</h3>
+                    <p class="kpi-value small-text">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-high-pollution">
+                    <i class="fas fa-exclamation-triangle icon-bg"></i>
+                    <h3>High Pollution %</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-anomalies">
+                    <i class="fas fa-bug icon-bg"></i>
+                    <h3>Anomalous Cities</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+                <div class="kpi-card" id="kpi-anomaly-rate">
+                    <i class="fas fa-chart-line icon-bg"></i>
+                    <h3>Anomaly Rate %</h3>
+                    <p class="kpi-value">--</p>
+                </div>
+            </div>
+
+            <!-- Row 2: Charts -->
+            <div class="overview-charts-row">
+                <div class="chart-box large">
+                    <h3>National AQI Trend (30 Days)</h3>
+                    <canvas id="ovTrendChart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3>AQI Category Distribution</h3>
+                    <canvas id="ovDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Row 3: Tables & More Charts -->
+            <div class="overview-charts-row">
+                <div class="chart-box">
+                    <h3>Top 5 Most Polluted Cities</h3>
+                    <table class="styled-table" id="top5-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>City</th>
+                                <th>AQI</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="chart-box">
+                    <h3>State-wise Average AQI</h3>
+                    <canvas id="ovStateChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Row 4: Health Advisory -->
+            <div class="health-advisory-panel">
+                <div class="advisory-icon"><i class="fas fa-user-md"></i></div>
+                <div class="advisory-content">
+                    <h3>Health Advisory</h3>
+                    <p id="health-text">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Tab -->
+        <div id="comparison" class="tab-content">
+            <div class="comparison-controls">
+                <select id="comp-city-1" class="modern-select">
+                    <option value="" disabled selected>Select City A</option>
+                </select>
+                <span class="vs-badge">VS</span>
+                <select id="comp-city-2" class="modern-select">
+                    <option value="" disabled selected>Select City B</option>
+                </select>
+                <select id="comp-pollutant" class="modern-select">
+                    <option value="PM2.5">PM2.5</option>
+                    <option value="PM10">PM10</option>
+                    <option value="NO2">NO2</option>
+                    <option value="CO">CO</option>
+                </select>
+                <button onclick="compareCities()" class="btn-primary">Compare</button>
+            </div>
+
+            <div class="comparison-results" id="comp-results" style="display:none;">
+                <div class="comp-cards">
+                    <div class="comp-card city-a">
+                        <h3 id="res-city-1">City A</h3>
+                        <p class="comp-value" id="val-city-1">--</p>
+                    </div>
+                    <div class="comp-card city-b">
+                        <h3 id="res-city-2">City B</h3>
+                        <p class="comp-value" id="val-city-2">--</p>
+                    </div>
+                </div>
+
+                <div class="comp-insight">
+                    <i class="fas fa-lightbulb"></i>
+                    <span id="comp-insight-text">Analysis will appear here.</span>
+                </div>
+
+                <div class="chart-container-small">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pollution Map Tab -->
+        <div id="map" class="tab-content">
+            <div class="map-container" id="leaflet-map"></div>
+        </div>
+
+        <!-- ML Predictions Tab -->
+        <div id="predictions" class="tab-content">
+            <div class="ml-dashboard">
+                <!-- Top Controls -->
+                <div class="ml-controls">
+                    <div class="control-group">
+                        <label>City</label>
+                        <select id="pred-city-select" class="modern-select"></select>
+                    </div>
+                    <div class="control-group">
+                        <label>Horizon</label>
+                        <select id="pred-horizon" class="modern-select">
+                            <option value="7">7 Days</option>
+                            <option value="14" selected>14 Days</option>
+                            <option value="30">30 Days</option>
+                        </select>
+                    </div>
+                    <button onclick="fetchPredictions()" class="btn-primary"><i class="fas fa-magic"></i>
+                        Predict</button>
+                </div>
+
+                <!-- KPI Row -->
+                <div class="ml-kpi-row">
+                    <div class="ml-kpi-card" id="kpi-pred-avg">
+                        <small>Avg AQI</small>
+                        <div class="value">--</div>
+                    </div>
+                    <div class="ml-kpi-card" id="kpi-pred-max">
+                        <small>Max AQI</small>
+                        <div class="value">--</div>
+                    </div>
+                    <div class="ml-kpi-card" id="kpi-pred-min">
+                        <small>Min AQI</small>
+                        <div class="value">--</div>
+                    </div>
+                    <div class="ml-kpi-card category-card" id="kpi-pred-cat">
+                        <small>Category</small>
+                        <div class="value">--</div>
+                    </div>
+                </div>
+
+                <!-- Main Chart -->
+                <div class="ml-section">
+                    <h3><i class="fas fa-chart-line"></i> AQI Forecast Trend</h3>
+                    <div class="chart-container-large">
+                        <canvas id="predMainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Pollutant Grid -->
+                <div class="ml-section">
+                    <h3><i class="fas fa-smog"></i> Pollutant Breakdown</h3>
+                    <div class="pollutant-grid">
+                        <div class="mini-chart-box">
+                            <h4>PM2.5</h4>
+                            <canvas id="chartPM25"></canvas>
+                        </div>
+                        <div class="mini-chart-box">
+                            <h4>PM10</h4>
+                            <canvas id="chartPM10"></canvas>
+                        </div>
+                        <div class="mini-chart-box">
+                            <h4>NO2</h4>
+                            <canvas id="chartNO2"></canvas>
+                        </div>
+                        <div class="mini-chart-box">
+                            <h4>CO</h4>
+                            <canvas id="chartCO"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insights & Advisory -->
+                <div class="ml-panels-row">
+                    <div class="ml-panel insight-panel">
+                        <h3><i class="fas fa-brain"></i> AI Insights</h3>
+                        <ul id="pred-insights-list">
+                            <li>Select a city and click predict to see insights.</li>
+                        </ul>
+                    </div>
+                    <div class="ml-panel advisory-panel">
+                        <h3><i class="fas fa-user-md"></i> Health Advisory</h3>
+                        <div class="advisory-grid">
+                            <div class="advisory-item">
+                                <i class="fas fa-head-side-mask"></i>
+                                <span>Mask:</span> <strong id="adv-mask">--</strong>
+                            </div>
+                            <div class="advisory-item">
+                                <i class="fas fa-walking"></i>
+                                <span>Outdoor:</span> <strong id="adv-outdoor">--</strong>
+                            </div>
+                            <div class="advisory-item">
+                                <i class="fas fa-heartbeat"></i>
+                                <span>Sensitive:</span> <strong id="adv-sensitive">--</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clustering Tab -->
+        <div id="clustering" class="tab-content">
+            <div class="chart-container">
+                <p class="info-text">Clustering cities based on multi-pollutant profiles (PM2.5, PM10, NO2, etc.)</p>
+                <canvas id="clusterChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Anomaly Detection Tab -->
+        <div id="anomalies" class="tab-content">
+            <div class="anomaly-list" id="anomaly-container">
+                <!-- Anomaly cards injected here -->
+            </div>
+        </div>
+
+        <!-- Summary Statistics Tab -->
+        <div id="stats" class="tab-content">
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <h3>Top 10 Cities (PM2.5)</h3>
+                    <canvas id="pm25Chart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h3>Top 10 Cities (PM10)</h3>
+                    <canvas id="pm10Chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Export Tab -->
+        <div id="export" class="tab-content">
+            <div class="export-panel">
+                <h2>Export Data</h2>
+                <p>Download the processed air quality dataset.</p>
+                <div class="export-buttons">
+                    <a href="/api/export" class="btn export-btn"><i class="fas fa-file-csv"></i> Download CSV</a>
+                    <button class="btn export-btn secondary" onclick="alert('PDF Export feature coming soon!')"><i
+                            class="fas fa-file-pdf"></i> Download PDF</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
